@@ -28,6 +28,7 @@ from .signature import Signature
 from .types import ValidateFn
 
 if TYPE_CHECKING:
+    from configuration.types import Configuration
     from observer.validation.validation import ExtractedEntityVotingRound
 
 
@@ -269,6 +270,7 @@ def check_submit_signatures(
     message_builder: MessageBuilder,
     entity: Entity,
     round: VotingRound,
+    config: Configuration,
     **_,
 ) -> Sequence[Message]:
     issues = []
@@ -433,11 +435,9 @@ def check_submit_signatures(
         s = Signature.from_parsed_signature(
             submit_signatures.parsed_payload.payload.signature
         )
-        addr = s.recover_public_key_from_msg_hash(
-            finalization.to_message()
-        ).to_checksum_address()
-
-        if addr != entity.signing_policy_address:
+        if not s.signs_finalization(
+            finalization, config.chain_id, entity.signing_policy_address
+        ):
             metrics.SIGNATURE_MISMATCH.labels(
                 identity_address=metrics.identity_address, protocol="fdc"
             ).inc()
