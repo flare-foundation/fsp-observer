@@ -23,19 +23,42 @@ dev = [
 [tool.ruff.lint]
 select = [
     'F',    # pyflakes
-    'E',    # pycodestyle
-    'W',    # pycodestyle
+    'E',    # pycodestyle errors
+    'W',    # pycodestyle warnings
     'I',    # isort
     'UP',   # pyupgrade
     'B',    # flake8-bugbear
-    'C',    # flake8-comprehensions
+    'C4',   # flake8-comprehensions
     'DTZ',  # flake8-datetimez
-    'RUF',  # ruff
+    'RUF',  # ruff-specific
     'N',    # pep8-naming
+    'NPY',  # numpy
+    'PYI',  # flake8-pyi
+    'ICN',  # flake8-import-conventions
+    'PLE',  # pylint errors
+    'PLW',  # pylint warnings
+    'T20',  # flake8-print
+    'LOG',  # flake8-logging
+    'G',    # flake8-logging-format
+    'INT',  # flake8-gettext
+    'ISC',  # flake8-implicit-str-concat
+    'PIE',  # flake8-pie
+    'RSE',  # flake8-raise
+    'FLY',  # flynt
+    'PERF', # perflint
+    'FURB', # refurb
+    'BLE',  # flake8-blind-except
+    'INP',  # flake8-no-pep420
+    'SIM',  # flake8-simplify
+    'SLF',  # flake8-self
+    'ANN',  # flake8-annotations
+    'TD',   # flake8-todos
 ]
 
 ignore = [
-    'C901', # complex structure, not needed
+    'G004',   # f-strings in logging calls are allowed
+    'ANN401', # Any is allowed
+    'TD003',  # TODOs don't need an issue link
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -43,6 +66,10 @@ ignore = [
     'F401', # unused import
     'E402', # module import not at top of file
 ]
+
+[tool.ruff.lint.flake8-annotations]
+suppress-none-returning = true
+mypy-init-return = true
 
 [tool.pyright]
 reportIncompatibleVariableOverride = false
