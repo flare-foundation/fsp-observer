@@ -16,6 +16,8 @@ dev = [
     "ruff==0.17.6",
     "pre-commit==4.7.0",
     "types-requests",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
 ]
 
 [tool.ruff.lint]
@@ -44,3 +46,7 @@ ignore = [
 
 [tool.pyright]
 reportIncompatibleVariableOverride = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
