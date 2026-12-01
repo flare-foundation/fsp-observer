@@ -1,6 +1,6 @@
 import time
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from enum import Enum
 from typing import Self
 
@@ -12,6 +12,7 @@ from observer import metrics
 from observer.alert_text import FAST_UPDATE_MISSED, build_alert
 from observer.message import Message, MessageLevel
 from observer.reward_epoch_manager import Entity, SigningPolicy
+from observer.voting_round import VotingRound
 
 
 class Interval(Enum):
@@ -32,6 +33,17 @@ class MinimalConditionsConfig:
     # per this many seconds while the rate sits flat below threshold.
     ftso_anchor_drop_margin_bips = 200
     ftso_anchor_reminder_seconds = 6 * 60 * 60
+
+
+def fdc_participation_samples(rounds: Iterable[VotingRound]) -> list[bool]:
+    """FlareWatch: one sample per finished round that had an FDC vote on chain.
+
+    True when our submitSignatures passed check_submit_signatures (in time and
+    signing the finalized root), else False. A round in which no entity sent
+    FDC signatures (empty consensus bitvote) has nothing to participate in and
+    is skipped, so it can't pull the rolling rate down.
+    """
+    return [r.submitted_signatures for r in rounds if r.fdc.consensus_bitvote]
 
 
 class MinimalConditions:
@@ -233,9 +245,7 @@ class MinimalConditions:
                 mb.build(
                     level,
                     build_alert(
-                        summary=(
-                            f"didn't submit a fast update in {n_blocks} blocks"
-                        ),
+                        summary=(f"didn't submit a fast update in {n_blocks} blocks"),
                         diagnosis=FAST_UPDATE_MISSED["diagnosis"],
                         evidence={
                             "identity": entity.identity_address,

@@ -55,7 +55,10 @@ from observer.types import (
     VoterRegistrationInfo,
     VoterRemoved,
 )
-from observer.validation.minimal_conditions import MinimalConditions
+from observer.validation.minimal_conditions import (
+    MinimalConditions,
+    fdc_participation_samples,
+)
 from observer.validation.validation import extract_round_for_entity, validate_round
 
 from . import metrics
@@ -1435,8 +1438,10 @@ async def observer_loop(config: Configuration) -> None:
                     include_submit1=False,
                 )
 
-            # prepare new data for FDC participation
-            signatures.extend([round.submitted_signatures for round in rounds])
+            # prepare new data for FDC participation (FlareWatch: rounds with no
+            # FDC vote on chain are left out of the window, see
+            # fdc_participation_samples)
+            signatures.extend(fdc_participation_samples(rounds))
 
             # reporting on registration and preregistration once per minute
             interval = 60

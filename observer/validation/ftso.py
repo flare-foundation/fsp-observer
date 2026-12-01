@@ -431,7 +431,9 @@ def check_submit_signatures(
                         evidence={
                             "identity": entity.identity_address,
                             "expected_signer": entity.signing_policy_address,
-                            "recovered_signer": addr,
+                            "recovered_signer": s.chain_bound_signer(
+                                finalization, config.chain_id
+                            ),
                             "voting_epoch": round.voting_epoch.id,
                             "start_unix": round.voting_epoch.start_s,
                         },
