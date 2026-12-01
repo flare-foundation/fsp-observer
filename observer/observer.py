@@ -16,6 +16,7 @@ from eth_account.messages import _hash_eip191_message, encode_defunct
 from eth_keys.datatypes import Signature as EthSignature
 from eth_typing import ChecksumAddress
 from eth_utils.address import to_checksum_address
+from hexbytes import HexBytes
 from py_flare_common.b58 import flare_b58_encode_check
 from py_flare_common.fsp.epoch.epoch import RewardEpoch
 from py_flare_common.fsp.messaging import (
@@ -118,7 +119,9 @@ class Signature(EthSignature):
         ).to_checksum_address()
 
 
-def calculate_update_from_tx(config: Configuration, w: AsyncWeb3, tx: TxData):
+def calculate_update_from_tx(
+    config: Configuration, w: AsyncWeb3, tx: TxData
+) -> tuple[str, ChecksumAddress, list[int]] | None:
     submission = w.eth.contract(
         abi=config.contracts.Submission.abi, address=config.contracts.Submission.address
     )
@@ -127,6 +130,15 @@ def calculate_update_from_tx(config: Configuration, w: AsyncWeb3, tx: TxData):
         address=config.contracts.FastUpdater.address,
     )
     assert "input" in tx
+    # FastUpdater checks the update's signature, not who sends it, so anyone can relay
+    # a provider's signed update from their own contract (e.g. a bot bundling several
+    # with trades); only a direct Submission.submitAndPass call can be decoded here
+    submit_and_pass = config.contracts.Submission.functions["submitAndPass"]
+    if (
+        str(tx.get("to") or "").lower() != config.contracts.Submission.address.lower()
+        or HexBytes(tx["input"])[:4].hex() != submit_and_pass.signature
+    ):
+        return None
     proxy_input = submission.decode_function_input(tx["input"])[1]["_data"].hex()
     updates = fast_updates.decode_function_input("0x470e91df" + proxy_input)[1][
         "_updates"
@@ -1161,13 +1173,32 @@ async def observer_loop(config: Configuration) -> None:
                             spb.add(e)
                         case "FastUpdateFeedsSubmitted":
                             e = FastUpdateFeedsSubmitted.from_dict(data)
-                            tx = await w.eth.get_transaction(e.transaction_hash)
-                            spa, address, update_array = calculate_update_from_tx(
-                                config, w, tx
-                            )
                             entity = signing_policy.entity_mapper.by_identity_address[
                                 tia
                             ]
+                            # the event names the update's signer, so other entities'
+                            # updates need no transaction fetch or decoding
+                            if (
+                                e.signing_policy_address.lower()
+                                != entity.signing_policy_address.lower()
+                            ):
+                                continue
+                            tx = await w.eth.get_transaction(e.transaction_hash)
+                            update = calculate_update_from_tx(config, w, tx)
+                            if update is None:
+                                # relayed by someone else's contract: the update landed
+                                # (it counts for block latency) but its deltas can't be
+                                # read, and the sender is not one of our addresses
+                                fum.last_update_block = int(data["blockNumber"])
+                                LOGGER.warning(
+                                    f"FastUpdateFeedsSubmitted:"
+                                    f" our entity at block #{fum.last_update_block}"
+                                    f" relayed by {tx.get('from')} via"
+                                    f" {tx.get('to')}, not Submission.submitAndPass;"
+                                    f" update length not checked"
+                                )
+                                continue
+                            spa, address, update_array = update
                             if un_prefix_0x(entity.signing_policy_address) == spa:
                                 fum.last_update = FastUpdate(
                                     signing_policy.reward_epoch.id,
