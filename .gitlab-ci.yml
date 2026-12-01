@@ -1,67 +1,28 @@
-# templates
 variables:
   UV_CACHE_DIR: "$CI_PROJECT_DIR/.cache/uv"
 
-.test_template: &test
-  stage: test
-  # same python as the runtime image, so uv uses it instead of downloading the
-  # newest interpreter that satisfies requires-python
-  image: ghcr.io/astral-sh/uv:python3.14-trixie-slim
-  cache:
-    key:
-      files:
-        - uv.lock
-    paths:
-      - .cache/uv
-  before_script:
-    - uv sync --locked
-  rules:
-    - if: $CI_COMMIT_BRANCH
-
-.build_template:
-  stage: build
-  image:
-    name: gcr.io/kaniko-project/executor:debug
-    entrypoint: [""]
-  script:
-    - mkdir -p /kaniko/.docker
-    - echo "$CI_COMMIT_SHA" > COMMIT_HASH
-    - >
-      echo "{
-        \"auths\": {
-          \"$CI_REGISTRY\": {
-            \"username\": \"$CI_REGISTRY_USER\",
-            \"password\":\"$CI_REGISTRY_PASSWORD\"
-          }
-        }
-      }" > /kaniko/.docker/config.json
-    - >
-      /kaniko/executor --context $CI_PROJECT_DIR \
-        --dockerfile $CI_PROJECT_DIR/Dockerfile \
-        --destination $CI_REGISTRY_IMAGE:$TARGET_REF \
-        --cache=true \
-        --cache-ttl=120h
-
 stages:
-  - build
+  - lint
   - test
+  - sbom
 
-build_branches:
-  extends: .build_template
-  variables:
-    TARGET_REF: $CI_COMMIT_BRANCH
-  only:
-    - branches
+default:
+  tags:
+    - flarenetwork
+  artifacts:
+    expire_in: 3 days
 
-build_tags:
-  extends: .build_template
-  variables:
-    TARGET_REF: $CI_COMMIT_TAG
-  only:
-    - tags
-
-test_ruff:
-  <<: *test
-  script:
-    - uv run ruff check .
-    - uv run ruff format --check
+include:
+  - component: gitlab.com/flarenetwork/ci-components-private/dependency-track@2
+  - template: Jobs/Secret-Detection.latest.gitlab-ci.yml
+  - component: gitlab.com/flarenetwork/ci-components-private/lgtm@2
+  - component: gitlab.com/flarenetwork/ci-components-private/lint-dockerfile@2
+  - component: gitlab.com/flarenetwork/ci-components-private/lint-shell@2
+  - component: gitlab.com/flarenetwork/ci-components-private/lint-github-actions@2
+  - component: gitlab.com/flarenetwork/ci-components-private/lint-python@2
+    inputs:
+      stage: lint
+  - component: gitlab.com/flarenetwork/ci-components-private/test-python@2
+    inputs:
+      image_tag_suffix: trixie
+      test_command: uv run pytest --cov --cov-report=term --cov-report=xml:coverage.xml --junit-xml=junit.xml
