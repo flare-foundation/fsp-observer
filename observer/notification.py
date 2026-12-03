@@ -1,3 +1,4 @@
+import logging
 from collections import defaultdict
 from datetime import UTC, datetime
 from typing import Any
@@ -14,6 +15,8 @@ from configuration.types import (
 
 from .message import Message, MessageLevel
 
+LOGGER = logging.getLogger(__name__)
+
 
 def notify(
     url: str, method: str, headers: dict[str, str], json: dict[str, Any]
@@ -26,7 +29,7 @@ def notify(
             json=json,
         )
     except Exception:
-        pass
+        LOGGER.debug("notification request failed", exc_info=True)
 
 
 def notify_discord(config: NotificationDiscord, message: Message) -> None:

@@ -1049,7 +1049,10 @@ async def observer_loop(config: Configuration) -> None:
                                         ve(parsed.fdc.voting_round_id)
                                     ).fdc.insert_submit_1(entity, parsed.fdc, wtx)
                             except Exception:
-                                pass
+                                LOGGER.debug(
+                                    "failed to parse a submit1 transaction",
+                                    exc_info=True,
+                                )
 
                         case "submit2":
                             try:
@@ -1077,7 +1080,10 @@ async def observer_loop(config: Configuration) -> None:
                                             f"{parsed.fdc.voting_round_id}"
                                         )
                             except Exception:
-                                pass
+                                LOGGER.debug(
+                                    "failed to parse a submit2 transaction",
+                                    exc_info=True,
+                                )
 
                         case "submitSignatures":
                             try:
@@ -1116,7 +1122,10 @@ async def observer_loop(config: Configuration) -> None:
                                         )
 
                             except Exception:
-                                pass
+                                LOGGER.debug(
+                                    "failed to parse a submitSignatures transaction",
+                                    exc_info=True,
+                                )
 
             messages.clear()
             messages.extend(tx_messages)

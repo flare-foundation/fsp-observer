@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Sequence
 from typing import Self
 
@@ -19,6 +20,8 @@ from .types import (
     VoterRegistrationInfo,
     VoterRemoved,
 )
+
+LOGGER = logging.getLogger(__name__)
 
 
 @frozen
@@ -329,5 +332,8 @@ class RewardManager:
                         )
                     )
             except Exception:
-                pass
+                LOGGER.debug(
+                    f"fetching validator reward state failed for {address}",
+                    exc_info=True,
+                )
         return messages
