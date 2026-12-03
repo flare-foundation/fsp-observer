@@ -5,7 +5,7 @@ identity_address: str = ""
 
 
 def setup(ia: str) -> None:
-    global identity_address
+    global identity_address  # noqa: PLW0603 public module attribute read elsewhere
     identity_address = ia
 
 

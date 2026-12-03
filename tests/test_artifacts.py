@@ -24,7 +24,8 @@ def offline_contracts() -> dict[str, Contract]:
 def names_on_disk(contract: str, kind: str) -> set[str]:
     # read the artifact files directly, independent of how Contract parses them
     names = set()
-    for a in [contract, *Contracts._extra_artifacts.get(contract, [])]:
+    # the private map is read on purpose, to cross-check it against the files
+    for a in [contract, *Contracts._extra_artifacts.get(contract, [])]:  # noqa: SLF001
         abi = json.loads((ARTIFACTS / f"{a}.json").read_text())["abi"]
         names |= {e["name"] for e in abi if e["type"] == kind}
     return names
