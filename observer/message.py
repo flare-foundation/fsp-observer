@@ -30,7 +30,7 @@ class Message:
     def builder(cls) -> MessageBuilder:
         return MessageBuilder()
 
-    def build_str(self, with_log=False) -> str:
+    def build_str(self, with_log: bool = False) -> str:
         s = io.StringIO()
 
         if with_log:

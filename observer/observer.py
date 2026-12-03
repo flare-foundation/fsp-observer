@@ -54,7 +54,11 @@ from observer.types import (
     VoterRemoved,
 )
 from observer.validation.minimal_conditions import MinimalConditions
-from observer.validation.validation import extract_round_for_entity, validate_round
+from observer.validation.validation import (
+    ExtractedEntityVotingRound,
+    extract_round_for_entity,
+    validate_round,
+)
 
 from . import metrics
 from .message import Message, MessageLevel
@@ -80,7 +84,7 @@ logging.getLogger("web3").setLevel(logging.WARNING)
 logging.getLogger("urllib3").setLevel(logging.WARNING)
 
 
-def node_id_to_representation(node_id):
+def node_id_to_representation(node_id: str) -> str:
     decoded = bytes.fromhex(node_id)
     return f"NodeID-{flare_b58_encode_check(decoded).decode()}"
 
@@ -97,7 +101,7 @@ class Signature(EthSignature):
         )
 
     @classmethod
-    def from_dict(cls, dict: dict[str, Any]):
+    def from_dict(cls, dict: dict[str, Any]) -> Signature:
         return Signature(
             vrs=(
                 to_standard_v(dict["v"]),
@@ -112,7 +116,9 @@ class Signature(EthSignature):
         ).to_checksum_address()
 
 
-def calculate_update_from_tx(config: Configuration, w: AsyncWeb3, tx: TxData):
+def calculate_update_from_tx(
+    config: Configuration, w: AsyncWeb3, tx: TxData
+) -> tuple[str, ChecksumAddress, list[int]]:
     submission = w.eth.contract(
         abi=config.contracts.Submission.abi, address=config.contracts.Submission.address
     )
@@ -439,7 +445,7 @@ async def load_signing_policy(
         end_block_id = block["number"]
 
 
-def log_message(config: Configuration, message: Message):
+def log_message(config: Configuration, message: Message) -> None:
     LOGGER.log(message.level.value, message.message)
 
     n = config.notification
@@ -549,8 +555,11 @@ async def cron(
     return list(chain.from_iterable(results))
 
 
-def _record_submit_metrics(
-    protocol: str, extracted, *, include_submit1: bool = True
+def _record_submit_metrics[S1, S2, SS](
+    protocol: str,
+    extracted: ExtractedEntityVotingRound[S1, S2, SS],
+    *,
+    include_submit1: bool = True,
 ) -> None:
     phases = []
     if include_submit1:

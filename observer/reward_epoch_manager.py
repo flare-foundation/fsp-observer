@@ -70,7 +70,7 @@ class EntityMapper:
     by_delegation_address: dict[ChecksumAddress, Entity] = field(factory=dict)
     by_omni: dict[ChecksumAddress, Entity] = field(factory=dict)
 
-    def insert(self, e: Entity):
+    def insert(self, e: Entity) -> None:
         self.by_identity_address[e.identity_address] = e
         self.by_submit_address[e.submit_address] = e
         self.by_submit_signatures_address[e.submit_signatures_address] = e

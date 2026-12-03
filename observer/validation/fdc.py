@@ -22,7 +22,9 @@ if TYPE_CHECKING:
 
 
 # NOTE:(matej) stupid type cast
-def _check_type(f: ValidateFn[FdcSubmit1, FdcSubmit2, SubmitSignatures]):
+def _check_type(
+    f: ValidateFn[FdcSubmit1, FdcSubmit2, SubmitSignatures],
+) -> ValidateFn[FdcSubmit1, FdcSubmit2, SubmitSignatures]:
     return f
 
 
@@ -33,7 +35,7 @@ def check_submit_1(
     extracted_round: ExtractedEntityVotingRound[
         FdcSubmit1, FdcSubmit2, SubmitSignatures
     ],
-    **_,
+    **_: object,
 ) -> Sequence[Message]:
     issues = []
     mb = message_builder
@@ -56,7 +58,7 @@ def check_submit_2(
     extracted_round: ExtractedEntityVotingRound[
         FdcSubmit1, FdcSubmit2, SubmitSignatures
     ],
-    **_,
+    **_: object,
 ) -> Sequence[Message]:
     issues = []
     mb = message_builder
@@ -164,7 +166,7 @@ def check_submit_signatures(
     entity: Entity,
     round: VotingRound,
     config: Configuration,
-    **_,
+    **_: object,
 ) -> Sequence[Message]:
     issues = []
     mb = message_builder

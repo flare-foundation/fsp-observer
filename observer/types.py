@@ -200,7 +200,7 @@ class FastUpdateFeedsSubmitted:
     signing_policy_address: ChecksumAddress
 
     @classmethod
-    def from_dict(cls, data: EventData):
+    def from_dict(cls, data: EventData) -> Self:
         d = data["args"]
         address = data["address"]
         tx_hash = data["transactionHash"]
@@ -222,7 +222,7 @@ class FastUpdateFeeds:
     decimals: list[int]
 
     @classmethod
-    def from_dict(cls, data: EventData):
+    def from_dict(cls, data: EventData) -> Self:
         d = data["args"]
         address = data["address"]
         tx_hash = data["transactionHash"]
@@ -245,7 +245,7 @@ class VoterPreRegistered:
     reward_epoch_id: int
 
     @classmethod
-    def from_dict(cls, data: EventData):
+    def from_dict(cls, data: EventData) -> Self:
         d = data["args"]
         block = data["blockNumber"]
         address = data["address"]

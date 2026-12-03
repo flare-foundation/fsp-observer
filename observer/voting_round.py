@@ -118,7 +118,7 @@ class ParsedPayloadMapper[T]:
         factory=lambda: defaultdict(WParsedPayloadList)
     )
 
-    def insert(self, r: Entity, wpp: WParsedPayload[T]):
+    def insert(self, r: Entity, wpp: WParsedPayload[T]) -> None:
         self.by_identity[r.identity_address].agg.append(wpp)
 
 
@@ -152,7 +152,7 @@ class FtsoVotingRoundProtocol(
         self,
         epoch: VotingEpoch,
         signing_policy: SigningPolicy,
-    ):
+    ) -> None:
         next = epoch.next
         rd = next.reveal_deadline()
 

@@ -34,7 +34,7 @@ CONTRACTS = offline_contracts()
 
 
 @pytest.mark.parametrize("contract", CONTRACTS.values(), ids=CONTRACTS)
-def test_contract_loads_functions_and_events(contract: Contract):
+def test_contract_loads_functions_and_events(contract: Contract) -> None:
     functions = names_on_disk(contract.name, "function")
     assert functions
     assert set(contract.functions) == functions
@@ -47,6 +47,6 @@ def test_contract_loads_functions_and_events(contract: Contract):
         assert len(signature) == 64
 
 
-def test_registry_abi_has_address_lookup():
+def test_registry_abi_has_address_lookup() -> None:
     names = {e["name"] for e in FLARE_CONTRACT_REGISTRY_ABI if e["type"] == "function"}
     assert "getContractAddressByName" in names
