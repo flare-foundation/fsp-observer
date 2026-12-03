@@ -52,13 +52,11 @@ select = [
     'SIM',  # flake8-simplify
     'SLF',  # flake8-self
     'ANN',  # flake8-annotations
-    'TD',   # flake8-todos
 ]
 
 ignore = [
     'G004',   # f-strings in logging calls are allowed
     'ANN401', # Any is allowed
-    'TD003',  # TODOs don't need an issue link
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -68,7 +66,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.flake8-annotations]
-suppress-none-returning = true
+suppress-none-returning = false
 mypy-init-return = true
 
 [tool.pyright]
