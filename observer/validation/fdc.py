@@ -76,9 +76,7 @@ def check_submit_2(
         return []
 
     # TODO:(matej) move this to py-flare-common
-    bp = ByteParser(
-        sorted(round.fdc.consensus_bitvote.items(), key=lambda x: -x[1])[0][0]
-    )
+    bp = ByteParser(min(round.fdc.consensus_bitvote.items(), key=lambda x: -x[1])[0])
     n_requests = bp.uint16()
     votes = bp.drain()
     consensus_bitvote = [False for _ in range(n_requests)]
@@ -209,7 +207,7 @@ def check_submit_signatures(
     if submit_2 is not None and submit_signatures is None:
         # TODO:(matej) move this to py-flare-common
         bp = ByteParser(
-            sorted(round.fdc.consensus_bitvote.items(), key=lambda x: -x[1])[0][0]
+            min(round.fdc.consensus_bitvote.items(), key=lambda x: -x[1])[0]
         )
         n_requests = bp.uint16()
         votes = bp.drain()

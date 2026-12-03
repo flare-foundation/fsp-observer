@@ -133,25 +133,21 @@ def calculate_update_from_tx(
     ]
 
     cred = updates["sortitionCredential"]
-    signed_message = (
-        hashlib.sha256(
-            encode(
-                ["uint256", "(uint256,(uint256,uint256),uint256,uint256)", "bytes"],
-                [
-                    updates["sortitionBlock"],
-                    (
-                        cred["replicate"],
-                        (cred["gamma"]["x"], cred["gamma"]["y"]),
-                        cred["c"],
-                        cred["s"],
-                    ),
-                    updates["deltas"],
-                ],
-            )
+    signed_message = hashlib.sha256(
+        encode(
+            ["uint256", "(uint256,(uint256,uint256),uint256,uint256)", "bytes"],
+            [
+                updates["sortitionBlock"],
+                (
+                    cred["replicate"],
+                    (cred["gamma"]["x"], cred["gamma"]["y"]),
+                    cred["c"],
+                    cred["s"],
+                ),
+                updates["deltas"],
+            ],
         )
-        .digest()
-        .hex()
-    )
+    ).hexdigest()
 
     signing_policy_address = un_prefix_0x(
         Signature.from_dict(updates["signature"]).recover_addr_from_msg(signed_message)

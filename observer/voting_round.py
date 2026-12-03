@@ -36,11 +36,7 @@ class WTxData:
     value: int
 
     def is_first_or_second(self) -> bool:
-        return (
-            True
-            if self.transaction_index == 0 or self.transaction_index == 1
-            else False
-        )
+        return self.transaction_index == 0 or self.transaction_index == 1
 
     @classmethod
     def from_tx_data(cls, tx_data: TxData, block_data: BlockData) -> Self:

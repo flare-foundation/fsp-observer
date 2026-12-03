@@ -24,7 +24,8 @@ def abi_from_file_location(file_location: str | list[str]) -> ABI:
 
     abi = []
     for loc in file_location:
-        abi.extend(json.load(open(loc))["abi"])
+        with open(loc) as f:
+            abi.extend(json.load(f)["abi"])
     return abi
 
 
@@ -183,9 +184,8 @@ class Contract:
 FLARE_CONTRACT_REGISTRY_ADDRESS = to_checksum_address(
     "0xaD67FE66660Fb8dFE9d6b1b4240d8650e30F6019"
 )
-FLARE_CONTRACT_REGISTRY_ABI = json.load(
-    open("configuration/artifacts/FlareContractRegistry.json")
-)
+with open("configuration/artifacts/FlareContractRegistry.json") as _registry_file:
+    FLARE_CONTRACT_REGISTRY_ABI = json.load(_registry_file)
 
 
 @frozen
