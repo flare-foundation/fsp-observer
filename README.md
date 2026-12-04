@@ -1,8 +1,20 @@
-<p align="left">
-  <a href="https://flare.network/" target="blank"><img src="https://content.flare.network/Flare-2.svg" width="410" height="106" alt="Flare Logo" /></a>
-</p>
+<div align="center">
+
+<a href="https://flare.network/" target="blank">
+  <img src="https://content.flare.network/Flare-2.svg" width="300" alt="Flare Logo" />
+</a>
 
 # fsp-observer
+
+![python](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)
+
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+
+</div>
+
+---
+
+## What it does
 
 A python tool to observe
 [`flare-systems-deployment`](https://github.com/flare-foundation/flare-systems-deployment)
@@ -17,7 +29,7 @@ error messages to:
 - telegram bot via sendMessage method
 - generic rest api via http post method
 
-## Setting up and using fsp-observer
+## Running
 
 The easiest way to run is via docker. The only required env variables are
 `RPC_BASE_URL` and `IDENTITY_ADDRESS`. Others can be set as desired.
@@ -48,7 +60,7 @@ RPC_BASE_URL="https://flare-api.flare.network" \
   uv run python main.py
 ```
 
-## Environment variables
+## Configuration
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
@@ -70,7 +82,7 @@ RPC_BASE_URL="https://flare-api.flare.network" \
 | `FALSE_POSITIVE_THRESHOLD` | no | - | Suppress fast update miss notifications whose false positive probability (in %) is above this; unset = no suppression, mainly quiets low weight entities |
 | `SUPPRESS_FTSO_MISSING_FEED` | no | `false` | Suppress the FTSO "missing feed" warning (entity submitted no value for some feeds) |
 
-## Prometheus metrics
+## Metrics
 
 When `METRICS_ENABLED=true`, metrics are exposed at `http://host:METRICS_PORT/metrics`.
 

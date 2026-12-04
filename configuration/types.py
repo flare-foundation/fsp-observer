@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import ClassVar, Self
 
 from attrs import field, frozen
-from eth_typing import ABI, ABIEvent, ABIFunction, ChecksumAddress
+from eth_typing import ABI, ABIComponent, ABIEvent, ABIFunction, ChecksumAddress
 from eth_utils.address import to_checksum_address
 from py_flare_common.fsp.epoch.epoch import RewardEpoch, VotingEpoch
 from py_flare_common.fsp.epoch.factory import RewardEpochFactory, VotingEpochFactory
@@ -15,7 +15,7 @@ def un_prefix_0x(to_unprefixed: str) -> str:
     return to_unprefixed.removeprefix("0x")
 
 
-def abi_from_file_location(file_location):
+def abi_from_file_location(file_location: str | list[str]) -> ABI:
     # a contract may be deployed with different abis across networks (e.g. an event
     # gains a field on testnet before mainnet), so we accept multiple artifact files
     # and merge their abis to recognize every deployed variant
@@ -24,7 +24,8 @@ def abi_from_file_location(file_location):
 
     abi = []
     for loc in file_location:
-        abi.extend(json.load(open(loc))["abi"])
+        with open(loc) as f:
+            abi.extend(json.load(f)["abi"])
     return abi
 
 
@@ -75,7 +76,7 @@ def canonicalize_base_type(base: str) -> str:
     return base
 
 
-def full_type_from_param(param) -> str:
+def full_type_from_param(param: ABIComponent) -> str:
     t = param["type"]
     m = re.match(r"([^\[]+)(.*)$", t)
     # parameter types will match this regex
@@ -105,7 +106,7 @@ class Event:
     def __repr__(self) -> str:
         return f"Event: {self.name}, signature: {self.signature}"
 
-    def __attrs_post_init__(self):
+    def __attrs_post_init__(self) -> None:
         object.__setattr__(self, "signature", event_signature(self.abi))
 
 
@@ -116,7 +117,7 @@ class Function:
     contract: Contract
     signature: str = field(init=False)
 
-    def to_full_name(self):
+    def to_full_name(self) -> str:
         assert "inputs" in self.abi
         inputs = self.abi["inputs"]
         types = ",".join(full_type_from_param(inp) for inp in inputs)
@@ -128,7 +129,7 @@ class Function:
     def __repr__(self) -> str:
         return f"Function: {self.to_full_name()}, signature: {self.signature}"
 
-    def __attrs_post_init__(self):
+    def __attrs_post_init__(self) -> None:
         object.__setattr__(self, "signature", function_signature(self.to_full_name()))
 
 
@@ -157,7 +158,7 @@ class Contract:
         )
         return target_str
 
-    def __attrs_post_init__(self):
+    def __attrs_post_init__(self) -> None:
         events = {}
         events_by_signature = {}
         functions = {}
@@ -183,9 +184,8 @@ class Contract:
 FLARE_CONTRACT_REGISTRY_ADDRESS = to_checksum_address(
     "0xaD67FE66660Fb8dFE9d6b1b4240d8650e30F6019"
 )
-FLARE_CONTRACT_REGISTRY_ABI = json.load(
-    open("configuration/artifacts/FlareContractRegistry.json")
-)
+with open("configuration/artifacts/FlareContractRegistry.json") as _registry_file:
+    FLARE_CONTRACT_REGISTRY_ABI = json.load(_registry_file)
 
 
 @frozen

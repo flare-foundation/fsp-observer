@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Sequence
 from typing import Self
 
@@ -19,6 +20,8 @@ from .types import (
     VoterRegistrationInfo,
     VoterRemoved,
 )
+
+LOGGER = logging.getLogger(__name__)
 
 
 @frozen
@@ -70,7 +73,7 @@ class EntityMapper:
     by_delegation_address: dict[ChecksumAddress, Entity] = field(factory=dict)
     by_omni: dict[ChecksumAddress, Entity] = field(factory=dict)
 
-    def insert(self, e: Entity):
+    def insert(self, e: Entity) -> None:
         self.by_identity_address[e.identity_address] = e
         self.by_submit_address[e.submit_address] = e
         self.by_submit_signatures_address[e.submit_signatures_address] = e
@@ -329,5 +332,8 @@ class RewardManager:
                         )
                     )
             except Exception:
-                pass
+                LOGGER.debug(
+                    f"fetching validator reward state failed for {address}",
+                    exc_info=True,
+                )
         return messages

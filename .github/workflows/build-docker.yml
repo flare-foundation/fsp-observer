@@ -12,24 +12,27 @@ jobs:
       contents: read
       packages: write
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 0
-    - uses: docker/setup-qemu-action@v3
-    - uses: docker/setup-buildx-action@v3
+        persist-credentials: false
+    - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
     - name: Set ALL_TAGS
       env:
-        REPOSITORY: '${{ github.repository }}'
+        REPOSITORY: ${{ github.repository }}
+        REF: ${{ github.ref }}
+        REF_NAME: ${{ github.ref_name }}
       run: |
         # tag main if main branch
-        if [[ "${{ github.ref_name }}" == "main" ]]; then
+        if [[ "$REF_NAME" == "main" ]]; then
           image_tags=("main")
         # tag with tag name if tag
-        elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-          image_tags=("${{ github.ref_name }}")
+        elif [[ "$REF" == refs/tags/v* ]]; then
+          image_tags=("$REF_NAME")
           # tag with latest if tag is a new major, minor or patch version
-          if [[ "${{ github.ref_name}}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+          if [[ "$REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             image_tags+=("latest")
           fi
         fi
@@ -37,23 +40,23 @@ jobs:
         lc_repo=${REPOSITORY,,}
 
         image_paths=()
-        for tag in ${image_tags[@]}; do
+        for tag in "${image_tags[@]}"; do
           image_paths+=("ghcr.io/$lc_repo:$tag")
         done
 
         # join with ',' and then skip first character
         ALL_TAGS=$(printf ',%s' "${image_paths[@]}")
-        echo "ALL_TAGS=${ALL_TAGS:1}" >>$GITHUB_ENV
+        echo "ALL_TAGS=${ALL_TAGS:1}" >>"$GITHUB_ENV"
 
     - name: Login to ghcr.io
-      uses: docker/login-action@v3
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
         registry: ghcr.io
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Build and push default image
-      uses: docker/build-push-action@v5
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         context: .
         platforms: linux/amd64,linux/arm64

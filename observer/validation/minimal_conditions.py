@@ -172,20 +172,18 @@ class MinimalConditions:
         self, uptime_checks: int, node_connections: dict[str, deque[bool]]
     ) -> Sequence[Message]:
         mb = Message.builder().add(network=self.network, protocol=Protocol.STAKING)
-        messages = []
-        for node in node_connections:
-            if (
-                node_connections[node].count(True) * 10_000
-            ) // uptime_checks < MinimalConditionsConfig.staking_threshold_bips:
-                messages.append(
-                    mb.build(
-                        MessageLevel.WARNING,
-                        (
-                            f"Node {node} not meeting minimal condition for "
-                            "staking in the latest interval"
-                        ),
-                    )
-                )
+        messages = [
+            mb.build(
+                MessageLevel.WARNING,
+                (
+                    f"Node {node} not meeting minimal condition for "
+                    "staking in the latest interval"
+                ),
+            )
+            for node in node_connections
+            if (node_connections[node].count(True) * 10_000) // uptime_checks
+            < MinimalConditionsConfig.staking_threshold_bips
+        ]
 
         return messages
 

@@ -25,7 +25,7 @@ class ChainId:
     FLARE = 14
 
     @classmethod
-    def id_to_name(cls, chain_id):
+    def id_to_name(cls, chain_id: int) -> str:
         match chain_id:
             case cls.COSTON:
                 return "coston"
@@ -39,7 +39,7 @@ class ChainId:
                 raise ValueError(f"Unknown chain ({chain_id=})")
 
     @classmethod
-    def all(cls):
+    def all(cls) -> list[int]:
         return [cls.COSTON, cls.SONGBIRD, cls.COSTON2, cls.FLARE]
 
 
@@ -56,7 +56,7 @@ class Protocol:
     STAKING = ProtocolId(400)
 
     @classmethod
-    def id_to_name(cls, protocol: ProtocolId):
+    def id_to_name(cls, protocol: ProtocolId) -> str:
         match protocol:
             case cls.FTSO:
                 return "ftso"

@@ -30,7 +30,7 @@ class Message:
     def builder(cls) -> MessageBuilder:
         return MessageBuilder()
 
-    def build_str(self, with_log=False) -> str:
+    def build_str(self, with_log: bool = False) -> str:
         s = io.StringIO()
 
         if with_log:
@@ -78,7 +78,8 @@ class MessageBuilder:
         )
 
     def build(self, level: MessageLevel, message: str) -> Message:
-        return self.copy().add(level=level, message=message)._build()
+        # _build is this class's own private finalizer, run on a copy of self
+        return self.copy().add(level=level, message=message)._build()  # noqa: SLF001
 
     def add(
         self,

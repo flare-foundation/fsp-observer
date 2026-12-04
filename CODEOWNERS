@@ -1,0 +1,4 @@
+# reviewers for merge requests, the last matching pattern wins
+# https://docs.gitlab.com/user/project/codeowners/
+
+* matej@flare.network

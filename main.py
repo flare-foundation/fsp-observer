@@ -12,7 +12,7 @@ from observer.observer import log_message, observer_loop
 LOGGER = logging.getLogger()
 
 
-def main(config: Configuration):
+def main(config: Configuration) -> None:
     try:
         asyncio.run(observer_loop(config))
     except Exception as e:

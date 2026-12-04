@@ -54,7 +54,11 @@ from observer.types import (
     VoterRemoved,
 )
 from observer.validation.minimal_conditions import MinimalConditions
-from observer.validation.validation import extract_round_for_entity, validate_round
+from observer.validation.validation import (
+    ExtractedEntityVotingRound,
+    extract_round_for_entity,
+    validate_round,
+)
 
 from . import metrics
 from .message import Message, MessageLevel
@@ -80,7 +84,7 @@ logging.getLogger("web3").setLevel(logging.WARNING)
 logging.getLogger("urllib3").setLevel(logging.WARNING)
 
 
-def node_id_to_representation(node_id):
+def node_id_to_representation(node_id: str) -> str:
     decoded = bytes.fromhex(node_id)
     return f"NodeID-{flare_b58_encode_check(decoded).decode()}"
 
@@ -97,7 +101,7 @@ class Signature(EthSignature):
         )
 
     @classmethod
-    def from_dict(cls, dict: dict[str, Any]):
+    def from_dict(cls, dict: dict[str, Any]) -> Signature:
         return Signature(
             vrs=(
                 to_standard_v(dict["v"]),
@@ -112,7 +116,9 @@ class Signature(EthSignature):
         ).to_checksum_address()
 
 
-def calculate_update_from_tx(config: Configuration, w: AsyncWeb3, tx: TxData):
+def calculate_update_from_tx(
+    config: Configuration, w: AsyncWeb3, tx: TxData
+) -> tuple[str, ChecksumAddress, list[int]]:
     submission = w.eth.contract(
         abi=config.contracts.Submission.abi, address=config.contracts.Submission.address
     )
@@ -127,25 +133,21 @@ def calculate_update_from_tx(config: Configuration, w: AsyncWeb3, tx: TxData):
     ]
 
     cred = updates["sortitionCredential"]
-    signed_message = (
-        hashlib.sha256(
-            encode(
-                ["uint256", "(uint256,(uint256,uint256),uint256,uint256)", "bytes"],
-                [
-                    updates["sortitionBlock"],
-                    (
-                        cred["replicate"],
-                        (cred["gamma"]["x"], cred["gamma"]["y"]),
-                        cred["c"],
-                        cred["s"],
-                    ),
-                    updates["deltas"],
-                ],
-            )
+    signed_message = hashlib.sha256(
+        encode(
+            ["uint256", "(uint256,(uint256,uint256),uint256,uint256)", "bytes"],
+            [
+                updates["sortitionBlock"],
+                (
+                    cred["replicate"],
+                    (cred["gamma"]["x"], cred["gamma"]["y"]),
+                    cred["c"],
+                    cred["s"],
+                ),
+                updates["deltas"],
+            ],
         )
-        .digest()
-        .hex()
-    )
+    ).hexdigest()
 
     signing_policy_address = un_prefix_0x(
         Signature.from_dict(updates["signature"]).recover_addr_from_msg(signed_message)
@@ -439,7 +441,7 @@ async def load_signing_policy(
         end_block_id = block["number"]
 
 
-def log_message(config: Configuration, message: Message):
+def log_message(config: Configuration, message: Message) -> None:
     LOGGER.log(message.level.value, message.message)
 
     n = config.notification
@@ -549,8 +551,11 @@ async def cron(
     return list(chain.from_iterable(results))
 
 
-def _record_submit_metrics(
-    protocol: str, extracted, *, include_submit1: bool = True
+def _record_submit_metrics[S1, S2, SS](
+    protocol: str,
+    extracted: ExtractedEntityVotingRound[S1, S2, SS],
+    *,
+    include_submit1: bool = True,
 ) -> None:
     phases = []
     if include_submit1:
@@ -1040,7 +1045,10 @@ async def observer_loop(config: Configuration) -> None:
                                         ve(parsed.fdc.voting_round_id)
                                     ).fdc.insert_submit_1(entity, parsed.fdc, wtx)
                             except Exception:
-                                pass
+                                LOGGER.debug(
+                                    "failed to parse a submit1 transaction",
+                                    exc_info=True,
+                                )
 
                         case "submit2":
                             try:
@@ -1068,7 +1076,10 @@ async def observer_loop(config: Configuration) -> None:
                                             f"{parsed.fdc.voting_round_id}"
                                         )
                             except Exception:
-                                pass
+                                LOGGER.debug(
+                                    "failed to parse a submit2 transaction",
+                                    exc_info=True,
+                                )
 
                         case "submitSignatures":
                             try:
@@ -1107,7 +1118,10 @@ async def observer_loop(config: Configuration) -> None:
                                         )
 
                             except Exception:
-                                pass
+                                LOGGER.debug(
+                                    "failed to parse a submitSignatures transaction",
+                                    exc_info=True,
+                                )
 
             messages.clear()
             messages.extend(tx_messages)
