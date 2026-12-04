@@ -1,7 +1,9 @@
+import hashlib
 import logging
 from collections import defaultdict
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 import requests
 
@@ -17,19 +19,57 @@ from .message import Message, MessageLevel
 
 LOGGER = logging.getLogger(__name__)
 
+# urls whose last send failed, so a revoked or unreachable webhook is reported once
+# instead of on every message
+_failing_destinations: set[str] = set()
+
+
+def destination_name(url: str) -> str:
+    # a webhook url is itself a credential, so name a destination by its host and a
+    # short digest of the url, which still tells two webhooks on one host apart
+    host = urlsplit(url).hostname or "unknown host"
+    return f"{host} ({hashlib.sha256(url.encode()).hexdigest()[:8]})"
+
+
+def report_send_failure(url: str, reason: str) -> None:
+    name = destination_name(url)
+    if url in _failing_destinations:
+        LOGGER.debug(f"notification to {name} failed: {reason}")
+        return
+
+    _failing_destinations.add(url)
+    LOGGER.warning(
+        f"notification to {name} failed: {reason}; further failures are"
+        f" logged at debug until it works again"
+    )
+
 
 def notify(
     url: str, method: str, headers: dict[str, str], json: dict[str, Any]
 ) -> requests.Response | None:
     try:
-        return requests.request(
+        response = requests.request(
             url=url,
             method=method,
             headers=headers,
             json=json,
+            # a host that accepts the connection and never answers would otherwise
+            # stall the observer loop, and the failure below would never be reported
+            timeout=10,
         )
-    except Exception:
+    except Exception as e:
+        # the reason, not the exception string, which repeats the url and its token
+        report_send_failure(url, type(e).__name__)
         LOGGER.debug("notification request failed", exc_info=True)
+        return None
+
+    # a revoked webhook answers 401 or 404 rather than raising, so the status decides
+    if not response.ok:
+        report_send_failure(url, f"HTTP {response.status_code}")
+    elif url in _failing_destinations:
+        _failing_destinations.remove(url)
+        LOGGER.info(f"notification to {destination_name(url)} works again")
+    return response
 
 
 def notify_discord(config: NotificationDiscord, message: Message) -> None:
