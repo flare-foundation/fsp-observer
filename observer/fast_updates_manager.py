@@ -22,6 +22,19 @@ class FastUpdatesManager:
     last_update_block: int
     last_update: FastUpdate
     address_list: set[ChecksumAddress] = field(factory=set)
+    # relay contracts already reported, so a provider that relays its own updates on
+    # purpose is reported once instead of every few blocks; the contract identifies the
+    # route, the sending address behind it may rotate
+    reported_relays: set[str] = field(factory=set)
+
+    def report_relay(self, contract: str) -> bool:
+        """Record a relay contract, returning True the first time it is seen."""
+        route = contract.lower()
+        if route in self.reported_relays:
+            return False
+
+        self.reported_relays.add(route)
+        return True
 
     async def check_addresses(
         self, config: Configuration, w: AsyncWeb3
