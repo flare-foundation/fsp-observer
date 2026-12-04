@@ -102,12 +102,12 @@ class Signature(EthSignature):
         )
 
     @classmethod
-    def from_dict(cls, dict: dict[str, Any]) -> Signature:
+    def from_dict(cls, d: dict[str, Any]) -> Signature:
         return Signature(
             vrs=(
-                to_standard_v(dict["v"]),
-                int.from_bytes((dict["r"]), "big"),
-                int.from_bytes((dict["s"]), "big"),
+                to_standard_v(d["v"]),
+                int.from_bytes((d["r"]), "big"),
+                int.from_bytes((d["s"]), "big"),
             )
         )
 
