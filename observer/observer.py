@@ -14,6 +14,7 @@ from eth_account._utils.signing import to_standard_v
 from eth_account.messages import _hash_eip191_message, encode_defunct
 from eth_keys.datatypes import Signature as EthSignature
 from eth_typing import ChecksumAddress
+from hexbytes import HexBytes
 from py_flare_common.b58 import flare_b58_encode_check
 from py_flare_common.fsp.epoch.epoch import RewardEpoch
 from py_flare_common.fsp.messaging import (
@@ -101,12 +102,12 @@ class Signature(EthSignature):
         )
 
     @classmethod
-    def from_dict(cls, dict: dict[str, Any]) -> Signature:
+    def from_dict(cls, d: dict[str, Any]) -> Signature:
         return Signature(
             vrs=(
-                to_standard_v(dict["v"]),
-                int.from_bytes((dict["r"]), "big"),
-                int.from_bytes((dict["s"]), "big"),
+                to_standard_v(d["v"]),
+                int.from_bytes((d["r"]), "big"),
+                int.from_bytes((d["s"]), "big"),
             )
         )
 
@@ -118,7 +119,17 @@ class Signature(EthSignature):
 
 def calculate_update_from_tx(
     config: Configuration, w: AsyncWeb3, tx: TxData
-) -> tuple[str, ChecksumAddress, list[int]]:
+) -> tuple[str, ChecksumAddress, list[int]] | None:
+    assert "input" in tx
+    # FastUpdater checks the update's signature, not who sends it, so anyone can relay
+    # a provider's signed update from their own contract (e.g. a bot bundling several
+    # with trades); only a direct Submission.submitAndPass call can be decoded here
+    submit_and_pass = config.contracts.Submission.functions["submitAndPass"]
+    if (
+        str(tx.get("to") or "").lower() != config.contracts.Submission.address.lower()
+        or HexBytes(tx["input"])[:4].hex() != submit_and_pass.signature
+    ):
+        return None
     submission = w.eth.contract(
         abi=config.contracts.Submission.abi, address=config.contracts.Submission.address
     )
@@ -126,7 +137,6 @@ def calculate_update_from_tx(
         abi=config.contracts.FastUpdater.abi,
         address=config.contracts.FastUpdater.address,
     )
-    assert "input" in tx
     proxy_input = submission.decode_function_input(tx["input"])[1]["_data"].hex()
     updates = fast_updates.decode_function_input("0x470e91df" + proxy_input)[1][
         "_updates"
@@ -164,6 +174,22 @@ def calculate_update_from_tx(
     ]
 
     return signing_policy_address, address, signed_array
+
+
+def log_relayed_update(fum: FastUpdatesManager, tx: TxData, block: int) -> None:
+    # a provider relaying its own updates on purpose would get this every few blocks,
+    # so each relaying contract is reported once and the repeats stay at debug
+    relay_contract = str(tx.get("to"))
+    message = (
+        f"FastUpdateFeedsSubmitted:"
+        f" our entity at block #{block}"
+        f" relayed by {tx.get('from')} via {relay_contract},"
+        f" not Submission.submitAndPass; update length not checked"
+    )
+    if fum.report_relay(relay_contract):
+        LOGGER.warning(f"{message}; further updates relayed this way are at debug")
+    else:
+        LOGGER.debug(message)
 
 
 async def get_block_production(w: AsyncWeb3) -> float:
@@ -965,30 +991,57 @@ async def observer_loop(config: Configuration) -> None:
                             spb.add(e)
                         case "FastUpdateFeedsSubmitted":
                             e = FastUpdateFeedsSubmitted.from_dict(data)
-                            tx = await w.eth.get_transaction(e.transaction_hash)
-                            spa, address, update_array = calculate_update_from_tx(
-                                config, w, tx
-                            )
+                            event_block = int(data["blockNumber"])
                             entity = signing_policy.entity_mapper.by_identity_address[
                                 tia
                             ]
-                            if un_prefix_0x(entity.signing_policy_address) == spa:
-                                fum.last_update = FastUpdate(
-                                    signing_policy.reward_epoch.id,
-                                    address,
-                                    update_array,
-                                )
-                                fum.last_update_block = int(data["blockNumber"])
-                                # We check update array when we receive a new one
-                                event_messages.extend(
-                                    fum.check_update_length(nr_of_feeds, fast_update_re)
-                                )
-                                fum.address_list.add(address)
-                                LOGGER.info(
+                            # the event names the update's signer, so other entities'
+                            # updates need no transaction fetch or decoding
+                            if (
+                                e.signing_policy_address.lower()
+                                != entity.signing_policy_address.lower()
+                            ):
+                                continue
+                            tx = await w.eth.get_transaction(e.transaction_hash)
+                            update = calculate_update_from_tx(config, w, tx)
+                            if update is None:
+                                # relayed by someone else's contract: the update landed
+                                # (it counts for block latency) but its deltas can't be
+                                # read, and the sender is not one of our addresses
+                                fum.last_update_block = event_block
+                                log_relayed_update(fum, tx, event_block)
+                                continue
+                            spa, address, update_array = update
+                            if un_prefix_0x(entity.signing_policy_address) != spa:
+                                # the event names our entity as the signer but the
+                                # signature in the calldata recovers to someone else,
+                                # so our decoding disagrees with the contract's and the
+                                # deltas cannot be trusted
+                                LOGGER.warning(
                                     f"FastUpdateFeedsSubmitted:"
-                                    f" our entity at block #{fum.last_update_block}"
-                                    f" | feeds={len(update_array)}"
+                                    f" our entity at block #{event_block} in"
+                                    f" {e.transaction_hash.to_0x_hex()} recovers to"
+                                    f" 0x{spa}, not"
+                                    f" {entity.signing_policy_address};"
+                                    f" update ignored"
                                 )
+                                continue
+                            fum.last_update = FastUpdate(
+                                signing_policy.reward_epoch.id,
+                                address,
+                                update_array,
+                            )
+                            fum.last_update_block = event_block
+                            # We check update array when we receive a new one
+                            event_messages.extend(
+                                fum.check_update_length(nr_of_feeds, fast_update_re)
+                            )
+                            fum.address_list.add(address)
+                            LOGGER.info(
+                                f"FastUpdateFeedsSubmitted:"
+                                f" our entity at block #{fum.last_update_block}"
+                                f" | feeds={len(update_array)}"
+                            )
                         case "FastUpdateFeeds":
                             e = FastUpdateFeeds.from_dict(data)
                             nr_of_feeds, fast_update_re = (

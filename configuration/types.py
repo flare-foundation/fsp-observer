@@ -1,6 +1,7 @@
 import json
 import re
 from collections.abc import Callable
+from pathlib import Path
 from typing import ClassVar, Self
 
 from attrs import field, frozen
@@ -184,8 +185,9 @@ class Contract:
 FLARE_CONTRACT_REGISTRY_ADDRESS = to_checksum_address(
     "0xaD67FE66660Fb8dFE9d6b1b4240d8650e30F6019"
 )
-with open("configuration/artifacts/FlareContractRegistry.json") as _registry_file:
-    FLARE_CONTRACT_REGISTRY_ABI = json.load(_registry_file)
+FLARE_CONTRACT_REGISTRY_ABI = json.loads(
+    Path("configuration/artifacts/FlareContractRegistry.json").read_text()
+)
 
 
 @frozen
