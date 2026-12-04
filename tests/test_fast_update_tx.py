@@ -53,7 +53,7 @@ def _tx(to: str, data: str) -> TxData:
     return cast(TxData, {"from": SENDER, "to": to, "input": data})
 
 
-def test_submit_and_pass_decodes_to_the_event_signer():
+def test_submit_and_pass_decodes_to_the_event_signer() -> None:
     update = calculate_update_from_tx(
         _config(), AsyncWeb3(), _tx(SUBMISSION, SUBMIT_AND_PASS_INPUT)
     )
@@ -65,7 +65,7 @@ def test_submit_and_pass_decodes_to_the_event_signer():
     assert len(deltas) == 64
 
 
-def test_update_relayed_by_another_contract_is_not_decoded():
+def test_update_relayed_by_another_contract_is_not_decoded() -> None:
     # flare tx 0x04fa385e…0377 (2026-12-01 03:14:59): a bot contract pushed three
     # providers' signed fast updates inside its own call, selector 0x00000005; this
     # crashed the observer with "Could not find any function with matching selector"
@@ -80,7 +80,7 @@ def test_update_relayed_by_another_contract_is_not_decoded():
     assert update is None
 
 
-def test_submission_call_other_than_submit_and_pass_is_not_decoded():
+def test_submission_call_other_than_submit_and_pass_is_not_decoded() -> None:
     submit1 = "0x6c532fae" + "00" * 64
 
     update = calculate_update_from_tx(_config(), AsyncWeb3(), _tx(SUBMISSION, submit1))
