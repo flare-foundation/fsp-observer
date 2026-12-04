@@ -122,13 +122,6 @@ class Signature(EthSignature):
 def calculate_update_from_tx(
     config: Configuration, w: AsyncWeb3, tx: TxData
 ) -> tuple[str, ChecksumAddress, list[int]] | None:
-    submission = w.eth.contract(
-        abi=config.contracts.Submission.abi, address=config.contracts.Submission.address
-    )
-    fast_updates = w.eth.contract(
-        abi=config.contracts.FastUpdater.abi,
-        address=config.contracts.FastUpdater.address,
-    )
     assert "input" in tx
     # FastUpdater checks the update's signature, not who sends it, so anyone can relay
     # a provider's signed update from their own contract (e.g. a bot bundling several
@@ -139,6 +132,13 @@ def calculate_update_from_tx(
         or HexBytes(tx["input"])[:4].hex() != submit_and_pass.signature
     ):
         return None
+    submission = w.eth.contract(
+        abi=config.contracts.Submission.abi, address=config.contracts.Submission.address
+    )
+    fast_updates = w.eth.contract(
+        abi=config.contracts.FastUpdater.abi,
+        address=config.contracts.FastUpdater.address,
+    )
     proxy_input = submission.decode_function_input(tx["input"])[1]["_data"].hex()
     updates = fast_updates.decode_function_input("0x470e91df" + proxy_input)[1][
         "_updates"
