@@ -86,3 +86,13 @@ def test_submission_call_other_than_submit_and_pass_is_not_decoded() -> None:
     update = calculate_update_from_tx(_config(), AsyncWeb3(), _tx(SUBMISSION, submit1))
 
     assert update is None
+
+
+def test_submission_address_is_matched_case_insensitively() -> None:
+    update = calculate_update_from_tx(
+        _config(),
+        AsyncWeb3(),
+        _tx(SUBMISSION.lower(), SUBMIT_AND_PASS_INPUT),
+    )
+
+    assert update is not None
