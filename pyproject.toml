@@ -20,6 +20,9 @@ dev = [
     "pytest-cov==7.1.0",
 ]
 
+[tool.uv]
+exclude-newer = "1 week"
+
 [tool.ruff.lint]
 select = [
     'F',    # pyflakes
