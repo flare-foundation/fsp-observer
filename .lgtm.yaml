@@ -1,0 +1,10 @@
+ignore:
+  - check_id: C-001-0006
+    reason: "project in heavy development phase"
+  - check_id: C-001-0007
+    reason: "project in heavy development phase"
+  - check_id: C-001-0021
+    reason: "maintainer preference"
+  - check_id: C-001-0022
+    reason: "project in heavy development phase"
+
