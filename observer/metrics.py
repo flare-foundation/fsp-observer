@@ -1,3 +1,5 @@
+import time
+
 from prometheus_client import Counter, Gauge, start_http_server
 
 # Identity address set once at startup via setup()
@@ -84,6 +86,12 @@ NODE_UPTIME_RATIO = Gauge(
     "flare_fsp_node_uptime_ratio",
     "Node uptime ratio over the sliding window (0.0 to 1.0)",
     ["identity_address", "node_id"],
+)
+
+OBSERVER_STARTED = Gauge(
+    "flare_fsp_observer_started_timestamp_seconds",
+    "Unix time this observer process started; changes() over a window = restarts",
+    ["identity_address"],
 )
 
 FDC_PARTICIPATION_RATE = Gauge(
@@ -197,7 +205,7 @@ UNCLAIMED_VALIDATOR_REWARDS = Gauge(
 
 
 def initialize_labels(node_ids: list[str] | None = None) -> None:
-    """Pre-initialize all label combinations so time series appear immediately at 0."""
+    """Pre-initialize counter label combinations so their series appear at 0."""
     assert identity_address, "metrics.setup() must be called before initialize_labels()"
     for protocol, phases in [
         ("ftso", ["submit1", "submit2", "signatures"]),
@@ -230,11 +238,11 @@ def initialize_labels(node_ids: list[str] | None = None) -> None:
 
     FAST_UPDATE_BLOCKS_SINCE_LAST.labels(identity_address=identity_address).set(0)
 
-    if node_ids:
-        for node_id in node_ids:
-            NODE_UPTIME_RATIO.labels(
-                identity_address=identity_address, node_id=node_id
-            ).set(0)
+    # NODE_UPTIME_RATIO and FDC_PARTICIPATION_RATE are NOT pre-initialized: a 0 seeded
+    # at startup read as "node down / no FDC" after every restart. The series appear
+    # with the first real sample; until then there is no data, not a zero.
+    del node_ids
+    OBSERVER_STARTED.labels(identity_address=identity_address).set(time.time())
 
 
 def start_metrics_server(port: int, address: str = "0.0.0.0") -> None:

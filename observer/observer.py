@@ -139,10 +139,21 @@ def calculate_update_from_tx(
         abi=config.contracts.FastUpdater.abi,
         address=config.contracts.FastUpdater.address,
     )
-    proxy_input = submission.decode_function_input(tx["input"])[1]["_data"].hex()
-    updates = fast_updates.decode_function_input("0x470e91df" + proxy_input)[1][
-        "_updates"
-    ]
+    try:
+        proxy_input = submission.decode_function_input(tx["input"])[1]["_data"].hex()
+        updates = fast_updates.decode_function_input("0x470e91df" + proxy_input)[1][
+            "_updates"
+        ]
+    except Exception as e:  # noqa: BLE001 - decoding only (Web3ValueError, eth_abi)
+        # an ABI that no longer matches the chain must cost one update's length
+        # check, never the whole observer
+        LOGGER.warning(
+            f"FastUpdateFeedsSubmitted: could not decode"
+            f" {HexBytes(tx.get('hash') or b'').to_0x_hex()} as"
+            f" Submission.submitAndPass -> FastUpdater.submitUpdates"
+            f" ({type(e).__name__}: {e}); update skipped"
+        )
+        return None
 
     cred = updates["sortitionCredential"]
     signed_message = (

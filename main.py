@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import sys
 import traceback
 
 import dotenv
@@ -200,6 +201,9 @@ def main(config: Configuration):
         log_message(config, message)
         LOGGER.exception(e)
         LOGGER.error(traceback.format_exc())
+        # exit non-zero so a crash is a crash to docker (ExitCode, RestartCount) and to
+        # every check that reads it; exit 0 hid ~40 restarts on flare in 12-2026
+        sys.exit(1)
 
 
 if __name__ == "__main__":
